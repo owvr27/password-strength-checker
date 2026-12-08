@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Password Strength Checker</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <main class="card">
+    <h1>Password Strength Checker</h1>
+    <p class="subtitle">
+      Evaluate a password's strength. The password is checked in memory and
+      <strong>is never stored</strong>. Live typing only previews; click
+      <strong>Enter</strong> to record the strength result.
+    </p>
+
+    <label for="password">Password</label>
+    <div class="input-row">
+      <input id="password" type="password" autocomplete="new-password"
+             placeholder="Type a password..." autofocus />
+      <button id="toggle" type="button" aria-label="Show password">Show</button>
+    </div>
+    <button id="enter" type="button" class="enter-btn">Enter (check &amp; record)</button>
+
+    <div class="meter">
+      <div id="bar" class="bar"></div>
+    </div>
+    <div class="meta">
+      <span id="level">-</span>
+      <span id="score">0 / 100</span>
+    </div>
+
+    <ul id="feedback" class="feedback"></ul>
+
+    <section class="stats">
+      <h2>Aggregate checks (no passwords stored)</h2>
+      <div id="stats">Loading...</div>
+    </section>
+  </main>
+
+  <script>
+    const input = document.getElementById('password');
+    const bar = document.getElementById('bar');
+    const levelEl = document.getElementById('level');
+    const scoreEl = document.getElementById('score');
+    const feedbackEl = document.getElementById('feedback');
+    const toggle = document.getElementById('toggle');
+    const statsEl = document.getElementById('stats');
+
+    let timer = null;
+    // Live preview while typing (does NOT record anything).
+    input.addEventListener('input', () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => check(false), 250);
+    });
+
+    // Enter button records the check.
+    document.getElementById('enter').addEventListener('click', () => check(true));
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); check(true); }
+    });
+
+    toggle.addEventListener('click', () => {
+      const isPwd = input.type === 'password';
+      input.type = isPwd ? 'text' : 'password';
+      toggle.textContent = isPwd ? 'Hide' : 'Show';
+    });
+
+    async function check(record) {
+      const password = input.value;
+      if (!password) {
+        bar.style.width = '0%';
+        bar.className = 'bar';
+        levelEl.textContent = '-';
+        scoreEl.textContent = '0 / 100';
+        feedbackEl.innerHTML = '';
+        return;
+      }
+      try {
+        const res = await fetch('/api/check', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password, record: !!record })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          feedbackEl.innerHTML = `<li>${data.error || 'Error'}</li>`;
+          return;
+        }
+        bar.style.width = data.score + '%';
+        bar.className = 'bar ' + data.level;
+        levelEl.textContent = data.level.toUpperCase();
+        scoreEl.textContent = data.score + ' / 100';
+        feedbackEl.innerHTML = data.feedback.map(f => `<li>${f}</li>`).join('');
+        loadStats();
+      } catch (e) {
+        feedbackEl.innerHTML = '<li>Network error</li>';
+      }
+    }
+
+    async function loadStats() {
+      try {
+        const res = await fetch('/api/stats');
+        const data = await res.json();
+        statsEl.textContent =
+          `Weak: ${data.weak || 0}  |  Medium: ${data.medium || 0}  |  Strong: ${data.strong || 0}`;
+      } catch (e) {
+        statsEl.textContent = 'Unavailable';
+      }
+    }
+    loadStats();
+  </script>
+</body>
+</html>

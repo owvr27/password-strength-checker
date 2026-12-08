@@ -1,0 +1,54 @@
+# Hybrid model: application runs on Kubernetes but connects to the database
+# running on the virtual machine. Replace <VM_IP> with the VM's IP address.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pwchecker-app-hybrid
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: pwchecker-app-hybrid
+  template:
+    metadata:
+      labels:
+        app: pwchecker-app-hybrid
+    spec:
+      containers:
+        - name: app
+          image: pwchecker-app:latest
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: DB_HOST
+              value: "<VM_IP>"
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_NAME
+              value: pwchecker
+            - name: DB_USER
+              value: pwchecker
+            - name: DB_PASSWORD
+              value: pwchecker
+            - name: PORT
+              value: "5000"
+          ports:
+            - containerPort: 5000
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 5000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pwchecker-service-hybrid
+spec:
+  type: NodePort
+  selector:
+    app: pwchecker-app-hybrid
+  ports:
+    - port: 80
+      targetPort: 5000
+      nodePort: 30081
