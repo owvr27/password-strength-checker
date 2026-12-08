@@ -11,7 +11,7 @@ sudo apt-get install -y postgresql postgresql-contrib python3 python3-pip python
 
 echo "==> Cloning / updating application"
 if [ ! -d /opt/pwchecker ]; then
-    sudo git clone https://github.com/YOUR_ORG/password-strength-checker.git /opt/pwchecker
+    sudo git clone https://github.com/owvr27/password-strength-checker.git /opt/pwchecker
 fi
 sudo chown -R "$USER":"$USER" /opt/pwchecker
 
