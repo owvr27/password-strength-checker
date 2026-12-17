@@ -16,19 +16,21 @@ spec:
         - name: app
           image: pwchecker-app:latest
           imagePullPolicy: IfNotPresent
-          env:
-            - name: DB_HOST
-              value: postgres
-            - name: DB_PORT
-              value: "5432"
-            - name: DB_NAME
-              value: pwchecker
-            - name: DB_USER
-              value: pwchecker
-            - name: DB_PASSWORD
-              value: pwchecker
-            - name: PORT
-              value: "5000"
+           env:
+             - name: DB_HOST
+               value: postgres
+             - name: DB_PORT
+               value: "5432"
+             - name: DB_NAME
+               value: pwchecker
+             - name: DB_USER
+               value: pwchecker
+             - name: DB_PASSWORD
+               value: pwchecker
+             - name: PORT
+               value: "5000"
+             - name: JWT_SECRET
+               value: "changeme-in-production-use-k8s-secret"
           ports:
             - containerPort: 5000
           readinessProbe:
